@@ -15,7 +15,7 @@
     <RepositoryUrl>https://github.com/Pinlyx/pinlyx-dotnet</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageTags>crm;crmsolid;pinlyx;api;sdk;telegram;mcp;omnichannel</PackageTags>
+    <PackageTags>crm;pinlyx;api;sdk;telegram;mcp;omnichannel</PackageTags>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <IncludeSymbols>true</IncludeSymbols>

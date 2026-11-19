@@ -1,13 +1,13 @@
-using CrmSolid;
-using CrmSolid.Models;
+using Pinlyx;
+using Pinlyx.Models;
 
 // Stream every contact in the workspace, on demand, across cursor pages.
 // Useful for mirroring Pinlyx contacts to another system, exporting to CSV, etc.
 
-var apiKey = Environment.GetEnvironmentVariable("CRMSOLID_API_KEY")
-    ?? throw new InvalidOperationException("Set CRMSOLID_API_KEY.");
+var apiKey = Environment.GetEnvironmentVariable("PINLYX_API_KEY")
+    ?? throw new InvalidOperationException("Set PINLYX_API_KEY.");
 
-var client = new CrmSolidClient(apiKey);
+var client = new PinlyxClient(apiKey);
 
 var sw = System.Diagnostics.Stopwatch.StartNew();
 var total = 0;

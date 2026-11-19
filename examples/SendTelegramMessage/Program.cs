@@ -1,11 +1,11 @@
-using CrmSolid;
-using CrmSolid.Models;
+using Pinlyx;
+using Pinlyx.Models;
 
 // Send a Telegram message and poll until it leaves the queue.
 //
 // Required env:
-//   CRMSOLID_API_KEY                  — Bearer key with scope telegram:send (+telegram:read for polling)
-//   CRMSOLID_TELEGRAM_ACCOUNT_ID      — numeric id of a Telegram account you own
+//   PINLYX_API_KEY                  — Bearer key with scope telegram:send (+telegram:read for polling)
+//   PINLYX_TELEGRAM_ACCOUNT_ID      — numeric id of a Telegram account you own
 // Usage:
 //   dotnet run -- <recipient-username>   (or pass a numeric Telegram user id)
 
@@ -15,13 +15,13 @@ if (args.Length < 1)
     return 1;
 }
 
-var apiKey = Environment.GetEnvironmentVariable("CRMSOLID_API_KEY")
-    ?? throw new InvalidOperationException("Set CRMSOLID_API_KEY.");
-if (!int.TryParse(Environment.GetEnvironmentVariable("CRMSOLID_TELEGRAM_ACCOUNT_ID"), out var accountId))
-    throw new InvalidOperationException("Set CRMSOLID_TELEGRAM_ACCOUNT_ID to a numeric account id.");
+var apiKey = Environment.GetEnvironmentVariable("PINLYX_API_KEY")
+    ?? throw new InvalidOperationException("Set PINLYX_API_KEY.");
+if (!int.TryParse(Environment.GetEnvironmentVariable("PINLYX_TELEGRAM_ACCOUNT_ID"), out var accountId))
+    throw new InvalidOperationException("Set PINLYX_TELEGRAM_ACCOUNT_ID to a numeric account id.");
 
 var recipient = args[0];
-var client = new CrmSolidClient(apiKey);
+var client = new PinlyxClient(apiKey);
 
 var request = new SendMessageRequest
 {

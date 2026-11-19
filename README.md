@@ -1,7 +1,7 @@
 # Pinlyx .NET SDK
 
-[![NuGet](https://img.shields.io/nuget/v/CrmSolid.svg)](https://www.nuget.org/packages/CrmSolid/)
-[![NuGet downloads](https://img.shields.io/nuget/dt/CrmSolid.svg)](https://www.nuget.org/packages/CrmSolid/)
+[![NuGet](https://img.shields.io/nuget/v/Pinlyx.svg)](https://www.nuget.org/packages/Pinlyx/)
+[![NuGet downloads](https://img.shields.io/nuget/dt/Pinlyx.svg)](https://www.nuget.org/packages/Pinlyx/)
 [![CI](https://github.com/Pinlyx/pinlyx-dotnet/actions/workflows/ci.yml/badge.svg)](https://github.com/Pinlyx/pinlyx-dotnet/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Targets](https://img.shields.io/badge/targets-netstandard2.0%20%7C%20net8.0%20%7C%20net9.0-512BD4.svg)](#)
@@ -25,10 +25,14 @@ out of reach.
 ## Install
 
 ```sh
-dotnet add package CrmSolid
+dotnet add package Pinlyx
 ```
 
-Create an API key from your [Developer settings](https://app.crmsolid.com/settings/developers).
+> Moving from the old `CrmSolid` package? It is deprecated. Swap the package, change
+> `using CrmSolid` to `using Pinlyx` and the `CrmSolid` type prefix to `Pinlyx`
+> (`PinlyxClient`, `AddPinlyx`). Keys and endpoints are the same. See [CHANGELOG](CHANGELOG.md).
+
+Create an API key from your [Developer settings](https://app.pinlyx.com/settings/developers).
 Pick only the scopes your integration needs — the create-key dialog groups them, and the
 powerful ones (`finance:write`, `email:send`, `keys:manage`) are unchecked by default. The
 token is shown **once**; store it securely. Format: `csk_<env>_<12-char-keyId><32-char-secret>`.
@@ -38,10 +42,10 @@ token is shown **once**; store it securely. Format: `csk_<env>_<12-char-keyId><3
 ## Quickstart
 
 ```csharp
-using CrmSolid;
-using CrmSolid.Models;
+using Pinlyx;
+using Pinlyx.Models;
 
-var client = new CrmSolidClient("csk_live_xxxxxxxxxxxxYourSecretHere...");
+var client = new PinlyxClient("csk_live_xxxxxxxxxxxxYourSecretHere...");
 
 // Who am I? (smoke test — returns identity + granted scopes)
 var me = await client.Me.GetAsync();
@@ -64,9 +68,9 @@ await foreach (var c in client.Contacts.StreamAllAsync(pageSize: 100))
 ### Bearer (default — `/v1/*` and `/mcp`)
 
 ```csharp
-var client = new CrmSolidClient("csk_live_...");
+var client = new PinlyxClient("csk_live_...");
 // or, with options:
-var client = new CrmSolidClient(new CrmSolidOptions
+var client = new PinlyxClient(new PinlyxOptions
 {
     ApiKey  = "csk_live_...",
     Timeout = TimeSpan.FromSeconds(30),
@@ -76,28 +80,28 @@ var client = new CrmSolidClient(new CrmSolidOptions
 ```
 
 Each key carries a fixed set of scopes. A call that needs a scope your key lacks throws
-`CrmSolidForbiddenException`. Use the constants in `CrmSolid.Models.Scopes` instead of magic
+`PinlyxForbiddenException`. Use the constants in `Pinlyx.Models.Scopes` instead of magic
 strings.
 
 ### Dependency injection
 
 ```csharp
 // Program.cs
-services.AddCrmSolid(opt => opt.ApiKey = builder.Configuration["CrmSolid:ApiKey"]);
+services.AddPinlyx(opt => opt.ApiKey = builder.Configuration["Pinlyx:ApiKey"]);
 
-public class MyService(CrmSolidClient crm)
+public class MyService(PinlyxClient crm)
 {
     public Task<User> WhoAsync() => crm.Me.GetAsync();
 }
 ```
 
-`AddCrmSolid` wires the client through `IHttpClientFactory`, so handler lifetimes and
+`AddPinlyx` wires the client through `IHttpClientFactory`, so handler lifetimes and
 connection pooling are managed for you.
 
 ### HMAC (legacy `/public/*`)
 
 ```csharp
-var client = new CrmSolidClient(new CrmSolidOptions
+var client = new PinlyxClient(new PinlyxOptions
 {
     HmacKeyId  = "abc123def456",
     HmacSecret = "your-secret",
@@ -144,15 +148,15 @@ Every method is scope-gated. `R` = read, `W` = write (safe-write), `★` = power
 | `client.Webhooks` | `ListAsync` · `GetAsync` · `ListDeliveriesAsync` · `ListEventTypesAsync` | `webhooks:read` | R |
 | | `CreateAsync` · `UpdateAsync` · `RotateSecretAsync` · `SendTestAsync` · `DeleteAsync` | `webhooks:write` | W |
 | `client.ApiKeys` | `ListAsync` · `CreateAsync` (attenuated) · `RevokeAsync` | `keys:manage` | ★ |
-| `client.Mcp` | `ListToolsAsync` · `CallToolAsync` · `SendAsync` | _key-dependent_ | — |
+| `client.Mcp` | `InitializeAsync` · `PingAsync` · `ListToolsAsync` · `CallToolAsync` · `ListResourcesAsync` · `ReadResourceAsync` · `ListPromptsAsync` · `GetPromptAsync` · `SendAsync` | _key-dependent_ | — |
 
-Full OpenAPI spec: <https://app.crmsolid.com/openapi/public-v1.yaml>.
+Full OpenAPI spec: <https://app.pinlyx.com/openapi/public-v1.yaml>.
 
 ---
 
 ## Scopes
 
-Constants live in `CrmSolid.Models.Scopes`. Default-granted scopes cover the standard
+Constants live in `Pinlyx.Models.Scopes`. Default-granted scopes cover the standard
 surface; the three **powerful** ones are off unless requested explicitly.
 
 | Scope | Grants | Default |
@@ -236,19 +240,19 @@ await client.Deals.CloseAsync(dealId: 9);   // books an income transaction for t
 // Register an endpoint — the signing secret is returned ONCE
 var created = await client.Webhooks.CreateAsync(new CreateWebhookRequest
 {
-    Url = "https://example.com/crmsolid/hook",
+    Url = "https://example.com/pinlyx/hook",
     EventTypes = new[] { "contact.created", "deal.stage_changed" },  // or null for all
 });
 string secret = created.Secret;   // store this now
 
 // In your receiver (ASP.NET Core Minimal API), verify the raw body before trusting it:
-app.MapPost("/crmsolid/hook", async (HttpRequest req) =>
+app.MapPost("/pinlyx/hook", async (HttpRequest req) =>
 {
     using var reader = new StreamReader(req.Body);
     var raw = await reader.ReadToEndAsync();
     var sig = req.Headers["X-Webhook-Signature"].ToString();
 
-    if (!CrmSolid.Webhooks.WebhookSignature.Verify(secret, raw, sig))
+    if (!Pinlyx.Webhooks.WebhookSignature.Verify(secret, raw, sig))
         return Results.Unauthorized();
 
     // ... process the verified payload ...
@@ -270,6 +274,62 @@ await client.ApiKeys.RevokeAsync(ci.Id);
 
 ---
 
+## MCP (Model Context Protocol)
+
+The same `csk_` key drives the Pinlyx **MCP** endpoint (`POST /mcp`, JSON-RPC 2.0). Point an
+MCP host (Claude Desktop, etc.) at it for agentic access — or drive it directly from .NET with
+`client.Mcp`, which deserializes the server's camelCase results into typed models. Every tool,
+resource and prompt is gated by your key's scopes.
+
+```csharp
+using Pinlyx.Mcp;
+
+// Handshake — protocol version + server identity
+var init = await client.Mcp.InitializeAsync();
+Console.WriteLine($"{init.ServerInfo.Name} {init.ServerInfo.Version} ({init.ProtocolVersion})");
+await client.Mcp.PingAsync();   // liveness check
+
+// Tools — discover, then call
+IReadOnlyList<McpToolInfo> tools = await client.Mcp.ListToolsAsync();
+foreach (var t in tools)
+    Console.WriteLine($"{t.Name}{(t.Annotations?.ReadOnlyHint == true ? " [read-only]" : "")}: {t.Description}");
+
+McpToolCallResult call = await client.Mcp.CallToolAsync(
+    "contacts.search", new { q = "acme", limit = 10 });
+
+if (call.IsError)
+    Console.Error.WriteLine($"Tool failed: {call.Text}");   // tool-level failure
+else
+    Console.WriteLine(call.Text);                           // concatenated text blocks
+
+// Resources — list + read
+foreach (var r in await client.Mcp.ListResourcesAsync())
+    Console.WriteLine($"{r.Uri} ({r.MimeType}) — {r.Name}");
+McpResourceReadResult me = await client.Mcp.ReadResourceAsync("crm://me");
+Console.WriteLine(me.Contents[0].Text);
+
+// Prompts — list + render
+foreach (var p in await client.Mcp.ListPromptsAsync())
+    Console.WriteLine($"{p.Name}: {p.Description}");
+McpPromptGetResult prompt = await client.Mcp.GetPromptAsync(
+    "draft-reply", new { contactId = 42, tone = "warm" });
+foreach (var m in prompt.Messages)
+    Console.WriteLine($"[{m.Role}] {m.Content.Text}");
+
+// Escape hatch — any other JSON-RPC method, raw JsonElement result
+JsonElement raw = await client.Mcp.SendAsync("tools/list");
+```
+
+A JSON-RPC **error** envelope (e.g. a tool that needs a scope your key lacks, or an unknown
+method) is surfaced as `PinlyxException`. A tool that *runs* but reports a failure instead
+sets `McpToolCallResult.IsError = true` — inspect it rather than catching.
+
+> **Compat note (0.4.0-alpha.1):** `ListToolsAsync` now returns
+> `IReadOnlyList<McpToolInfo>` and `CallToolAsync` returns `McpToolCallResult` (previously both
+> returned `JsonElement`). Use `SendAsync` if you still want the raw element.
+
+---
+
 ## Pagination & streaming
 
 List endpoints are cursor-paginated and return `{ Items, NextCursor, HasMore }`. Pass
@@ -287,16 +347,16 @@ await foreach (var deal in client.Deals.StreamAllAsync(stage: "proposal"))
 
 ## Error handling
 
-Non-2xx responses raise typed exceptions, all derived from `CrmSolidApiException`:
+Non-2xx responses raise typed exceptions, all derived from `PinlyxApiException`:
 
 | Status | Exception | Meaning |
 |---|---|---|
-| 400 | `CrmSolidValidationException` | Body / params failed validation |
-| 401 | `CrmSolidAuthException` | Missing / invalid bearer |
-| 403 | `CrmSolidForbiddenException` | Scope not granted, or IP not allowed |
-| 404 | `CrmSolidNotFoundException` | Absent or not owned by caller |
-| 429 | `CrmSolidRateLimitException` | Per-key limit hit (auto-retried first) |
-| 5xx | `CrmSolidApiException` | Server-side — quote `RequestId` to support |
+| 400 | `PinlyxValidationException` | Body / params failed validation |
+| 401 | `PinlyxAuthException` | Missing / invalid bearer |
+| 403 | `PinlyxForbiddenException` | Scope not granted, or IP not allowed |
+| 404 | `PinlyxNotFoundException` | Absent or not owned by caller |
+| 429 | `PinlyxRateLimitException` | Per-key limit hit (auto-retried first) |
+| 5xx | `PinlyxApiException` | Server-side — quote `RequestId` to support |
 
 All expose `StatusCode`, the parsed `ApiError` envelope, and the `X-Request-Id` header.
 
@@ -305,7 +365,7 @@ try
 {
     await client.Deals.CloseAsync(9);
 }
-catch (CrmSolidForbiddenException ex)
+catch (PinlyxForbiddenException ex)
 {
     // e.g. key has deals:write but not finance:write
     Console.WriteLine(ex.Error?.Message);
@@ -318,9 +378,9 @@ catch (CrmSolidForbiddenException ex)
 
 The API limits per key and reports `X-RateLimit-Limit` / `-Remaining` / `-Reset`. On HTTP 429
 the SDK **retries automatically** up to `MaxRetries` (default 3), honoring `Retry-After` then
-`X-RateLimit-Reset`. When retries are exhausted, `CrmSolidRateLimitException` is thrown with
+`X-RateLimit-Reset`. When retries are exhausted, `PinlyxRateLimitException` is thrown with
 `RetryAfter`, `Limit`, `Remaining`, and `ResetAtUnix`. Disable with
-`new CrmSolidOptions { AutoRetryOnRateLimit = false }`.
+`new PinlyxOptions { AutoRetryOnRateLimit = false }`.
 
 ---
 

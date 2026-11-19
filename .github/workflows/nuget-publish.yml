@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write  # NuGet Trusted Publishing (OIDC), no stored API key
 
 jobs:
   publish:
@@ -40,16 +41,16 @@ jobs:
           fi
 
       - name: Restore
-        run: dotnet restore CrmSolid.sln
+        run: dotnet restore Pinlyx.sln
 
       - name: Test
-        run: dotnet test CrmSolid.sln -c Release
+        run: dotnet test Pinlyx.sln -c Release
 
       - name: Build (library only)
-        run: dotnet build src/CrmSolid/CrmSolid.csproj -c Release --no-restore /p:Version=${{ steps.ver.outputs.version }}
+        run: dotnet build src/Pinlyx/Pinlyx.csproj -c Release --no-restore /p:Version=${{ steps.ver.outputs.version }}
 
       - name: Pack
-        run: dotnet pack src/CrmSolid/CrmSolid.csproj -c Release --no-build -o nupkgs /p:Version=${{ steps.ver.outputs.version }}
+        run: dotnet pack src/Pinlyx/Pinlyx.csproj -c Release --no-build -o nupkgs /p:Version=${{ steps.ver.outputs.version }}
 
       - name: Check whether the version is already on nuget.org
         id: published
@@ -57,23 +58,26 @@ jobs:
         run: |
           version="${{ steps.ver.outputs.version }}"
           lower=$(echo "$version" | tr '[:upper:]' '[:lower:]')
-          code=$(curl -s -o /dev/null -w '%{http_code}'             "https://api.nuget.org/v3-flatcontainer/crmsolid/$lower/crmsolid.$lower.nupkg")
+          code=$(curl -s -o /dev/null -w '%{http_code}'             "https://api.nuget.org/v3-flatcontainer/pinlyx/$lower/pinlyx.$lower.nupkg")
           if [ "$code" = "200" ]; then
-            echo "CrmSolid $version is already published, nothing to push."
+            echo "Pinlyx $version is already published, nothing to push."
             echo "already=true" >> "$GITHUB_OUTPUT"
           else
             echo "already=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: NuGet login (Trusted Publishing)
+        if: steps.published.outputs.already == 'false'
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: azorkai
+
       - name: Push to NuGet.org
         if: steps.published.outputs.already == 'false'
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
-          if [ -z "$NUGET_API_KEY" ]; then
-            echo "NUGET_API_KEY secret is not set, aborting." >&2
-            exit 1
-          fi
           # dotnet nuget push uploads the matching .snupkg alongside the .nupkg.
           # Pushing the .snupkg separately re-submits symbols against whichever build
           # is already live, and NuGet rejects them once the dll no longer matches.

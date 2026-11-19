@@ -31,13 +31,13 @@ jobs:
             9.0.x
 
       - name: Restore
-        run: dotnet restore CrmSolid.sln
+        run: dotnet restore Pinlyx.sln
 
       - name: Build
-        run: dotnet build CrmSolid.sln -c Release --no-restore -warnaserror
+        run: dotnet build Pinlyx.sln -c Release --no-restore -warnaserror
 
       - name: Test
-        run: dotnet test CrmSolid.sln -c Release --no-build --logger "trx;LogFileName=test-results.trx" --collect:"XPlat Code Coverage"
+        run: dotnet test Pinlyx.sln -c Release --no-build --logger "trx;LogFileName=test-results.trx" --collect:"XPlat Code Coverage"
 
       - name: Upload test results
         if: always()
